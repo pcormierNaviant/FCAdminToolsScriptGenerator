@@ -1,0 +1,3528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FCAdminTools Script Generator</title>
+    <style>
+        /* ===== Reset & Base ===== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --sidebar-bg: #1e293b;
+            --sidebar-text: #e2e8f0;
+            --sidebar-width: 300px;
+            --header-height: 52px;
+            --bottom-panel-height: 250px;
+            --content-bg: #f8fafc;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --border-color: #e2e8f0;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --panel-bg: #ffffff;
+            --font-stack: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            font-family: var(--font-stack);
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text-primary);
+            background: var(--content-bg);
+        }
+
+        /* ===== App Layout (CSS Grid) ===== */
+        #app {
+            display: grid;
+            grid-template-columns: var(--sidebar-width) 1fr;
+            grid-template-rows: var(--header-height) 1fr var(--bottom-panel-height);
+            grid-template-areas:
+                "header  header"
+                "sidebar center"
+                "sidebar bottom";
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* ===== Header ===== */
+        #header {
+            grid-area: header;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            background: var(--sidebar-bg);
+            border-bottom: 2px solid var(--accent);
+            z-index: 10;
+        }
+
+        #header h1 {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: #ffffff;
+            letter-spacing: 0.01em;
+        }
+
+        #header h1 span {
+            color: var(--accent);
+        }
+
+        /* ===== Left Sidebar ===== */
+        #sidebar {
+            grid-area: sidebar;
+            background: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            overflow-y: auto;
+            padding: 16px;
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        #sidebar .panel-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        #sidebar .placeholder-msg {
+            color: #94a3b8;
+            font-size: 0.85rem;
+        }
+
+        /* ===== Center Panel ===== */
+        #center {
+            grid-area: center;
+            background: var(--content-bg);
+            overflow-y: auto;
+            padding: 20px 24px;
+        }
+
+        #center .panel-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        #center .placeholder-msg {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* ===== Bottom Panel ===== */
+        #bottom {
+            grid-area: bottom;
+            background: var(--panel-bg);
+            border-top: 1px solid var(--border-color);
+            overflow-y: auto;
+            padding: 16px 24px;
+        }
+
+        #bottom .panel-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        #bottom .placeholder-msg {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* ===== Scrollbar Styling ===== */
+        #sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+        #sidebar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        #sidebar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 3px;
+        }
+
+        #center::-webkit-scrollbar,
+        #bottom::-webkit-scrollbar {
+            width: 6px;
+        }
+        #center::-webkit-scrollbar-track,
+        #bottom::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        #center::-webkit-scrollbar-thumb,
+        #bottom::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        /* ===== Environment Manager ===== */
+        .env-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .env-header .panel-title {
+            margin-bottom: 0;
+        }
+
+        .btn-add-server {
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 3px 10px;
+            border: none;
+            border-radius: 4px;
+            background: var(--accent);
+            color: #fff;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s;
+        }
+
+        .btn-add-server:hover {
+            background: var(--accent-hover);
+        }
+
+        /* --- Inline Forms (Server & Project) --- */
+        .env-form {
+            background: #283548;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .env-form label {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #94a3b8;
+            margin-bottom: 3px;
+            margin-top: 8px;
+        }
+
+        .env-form label:first-child {
+            margin-top: 0;
+        }
+
+        .env-form input[type="text"],
+        .env-form input[type="password"] {
+            width: 100%;
+            padding: 5px 8px;
+            font-size: 0.82rem;
+            font-family: var(--font-stack);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 4px;
+            background: #1e293b;
+            color: var(--sidebar-text);
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        .env-form input[type="text"]:focus,
+        .env-form input[type="password"]:focus {
+            border-color: var(--accent);
+        }
+
+        .env-form .radio-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 3px;
+        }
+
+        .env-form .radio-group label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.8rem;
+            text-transform: none;
+            letter-spacing: normal;
+            color: var(--sidebar-text);
+            margin-top: 0;
+            cursor: pointer;
+        }
+
+        .env-form .radio-group input[type="radio"] {
+            accent-color: var(--accent);
+            margin: 0;
+        }
+
+        .env-form .form-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .env-form .btn-save {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 4px 14px;
+            border: none;
+            border-radius: 4px;
+            background: var(--accent);
+            color: #fff;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .env-form .btn-save:hover {
+            background: var(--accent-hover);
+        }
+
+        .env-form .btn-cancel {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 4px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+            background: transparent;
+            color: #94a3b8;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .env-form .btn-cancel:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--sidebar-text);
+        }
+
+        .env-form .conditional-field {
+            display: none;
+        }
+
+        .env-form .conditional-field.visible {
+            display: block;
+        }
+
+        /* --- Server Cards --- */
+        .server-card {
+            background: #283548;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 6px;
+            margin-bottom: 8px;
+            overflow: hidden;
+        }
+
+        .server-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.12s;
+        }
+
+        .server-card-header:hover {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .server-card-header .server-info {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .server-card-header .server-name-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .server-card-header .collapse-arrow {
+            font-size: 0.65rem;
+            color: #64748b;
+            transition: transform 0.2s;
+            flex-shrink: 0;
+        }
+
+        .server-card.expanded .server-card-header .collapse-arrow {
+            transform: rotate(90deg);
+        }
+
+        .server-card-header .server-name {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--sidebar-text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .server-card-header .server-type-badge {
+            font-size: 0.62rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 1px 5px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        .server-type-badge.type-server {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+        }
+
+        .server-type-badge.type-local {
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+        }
+
+        .server-card-header .server-url {
+            font-size: 0.72rem;
+            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .server-card-header .server-actions {
+            display: flex;
+            gap: 2px;
+            flex-shrink: 0;
+            margin-left: 6px;
+        }
+
+        .server-card-header .server-actions button {
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border: none;
+            border-radius: 3px;
+            background: transparent;
+            color: #64748b;
+            cursor: pointer;
+            transition: background 0.12s, color 0.12s;
+        }
+
+        .server-card-header .server-actions button:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--sidebar-text);
+        }
+
+        .server-card-header .server-actions .btn-delete-server:hover {
+            color: #f87171;
+        }
+
+        /* --- Server Card Body (collapsible) --- */
+        .server-card-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.25s ease;
+        }
+
+        .server-card.expanded .server-card-body {
+            max-height: 2000px;
+        }
+
+        .server-card-body-inner {
+            padding: 0 10px 8px 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* --- Project Items --- */
+        .project-list {
+            margin-top: 6px;
+        }
+
+        .project-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5px 8px;
+            margin-left: 6px;
+            margin-bottom: 3px;
+            border-radius: 4px;
+            border-left: 2px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.02);
+            transition: background 0.12s;
+        }
+
+        .project-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .project-item .project-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .project-item .project-name {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--sidebar-text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .project-item .project-path {
+            font-size: 0.68rem;
+            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .project-item .project-actions {
+            display: flex;
+            gap: 2px;
+            flex-shrink: 0;
+            margin-left: 6px;
+        }
+
+        .project-item .project-actions button {
+            font-size: 0.68rem;
+            padding: 1px 5px;
+            border: none;
+            border-radius: 3px;
+            background: transparent;
+            color: #64748b;
+            cursor: pointer;
+            transition: background 0.12s, color 0.12s;
+        }
+
+        .project-item .project-actions button:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--sidebar-text);
+        }
+
+        .project-item .project-actions .btn-delete-project:hover {
+            color: #f87171;
+        }
+
+        .btn-add-project {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            margin-top: 6px;
+            margin-left: 6px;
+            border: 1px dashed rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+            background: transparent;
+            color: #94a3b8;
+            cursor: pointer;
+            transition: background 0.12s, color 0.12s, border-color 0.12s;
+        }
+
+        .btn-add-project:hover {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--sidebar-text);
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        .empty-projects-msg {
+            font-size: 0.72rem;
+            color: #475569;
+            margin-left: 6px;
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        .empty-servers-msg {
+            color: #94a3b8;
+            font-size: 0.85rem;
+            margin-top: 8px;
+        }
+
+        /* Form nested inside server card body */
+        .server-card-body .env-form {
+            margin-left: 6px;
+            margin-top: 8px;
+            background: #1e293b;
+            border-color: rgba(255, 255, 255, 0.06);
+        }
+
+        .server-card-body .env-form input[type="text"],
+        .server-card-body .env-form input[type="password"] {
+            background: #162032;
+        }
+
+        /* ===== Defaults Bar ===== */
+        .defaults-bar {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 14px;
+            overflow: hidden;
+        }
+
+        .defaults-bar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .defaults-bar-header:hover {
+            background: #f1f5f9;
+        }
+
+        .defaults-bar-title {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .defaults-bar-toggle {
+            font-size: 11px;
+            color: var(--text-secondary);
+            transition: transform 0.2s;
+        }
+
+        .defaults-bar.collapsed .defaults-bar-toggle {
+            transform: rotate(-90deg);
+        }
+
+        .defaults-bar-body {
+            display: flex;
+            gap: 24px;
+            padding: 0 14px 12px;
+            transition: max-height 0.25s ease, opacity 0.2s ease, padding 0.25s ease;
+            max-height: 200px;
+            opacity: 1;
+        }
+
+        .defaults-bar.collapsed .defaults-bar-body {
+            max-height: 0;
+            opacity: 0;
+            padding-top: 0;
+            padding-bottom: 0;
+            overflow: hidden;
+        }
+
+        .defaults-bar-group {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .defaults-bar-group-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--accent);
+            margin-bottom: 6px;
+        }
+
+        .defaults-bar-selects {
+            display: flex;
+            gap: 8px;
+        }
+
+        .defaults-bar-selects select {
+            flex: 1;
+            min-width: 0;
+            padding: 5px 8px;
+            font-size: 12px;
+            font-family: var(--font-stack);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: #fff;
+            color: var(--text-primary);
+        }
+
+        .defaults-bar-selects select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+        }
+
+        /* ===== Command Picker: Tab Bar ===== */
+        .cmd-tabs {
+            display: flex;
+            gap: 4px;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 16px;
+            padding: 0 4px;
+        }
+
+        .cmd-tab {
+            padding: 8px 18px;
+            border: none;
+            background: transparent;
+            font-family: var(--font-stack);
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: color 0.15s, border-color 0.15s;
+            white-space: nowrap;
+        }
+
+        .cmd-tab:hover {
+            color: var(--text-primary);
+        }
+
+        .cmd-tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        /* ===== Command Picker: Card Grid ===== */
+        .cmd-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 12px;
+            padding: 0 4px 16px;
+        }
+
+        .cmd-card {
+            background: var(--panel-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+        }
+
+        .cmd-card:hover {
+            border-color: #93c5fd;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.08);
+        }
+
+        .cmd-card.selected {
+            border-color: var(--accent);
+            background: #eff6ff;
+            box-shadow: 0 2px 12px rgba(59, 130, 246, 0.12);
+        }
+
+        .cmd-card-name {
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .cmd-card-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        #command-form-area {
+            padding: 0 4px;
+        }
+
+        /* ===== Command Builder Form ===== */
+        .cb-form {
+            margin-top: 8px;
+        }
+
+        .cb-section {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px 18px;
+            margin-bottom: 14px;
+        }
+
+        .cb-section-header {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .cb-section-header .cb-section-icon {
+            margin-right: 6px;
+        }
+
+        .cb-field-group {
+            margin-bottom: 12px;
+        }
+
+        .cb-field-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .cb-field-group label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .cb-field-group label .cb-required {
+            color: #ef4444;
+            margin-left: 2px;
+        }
+
+        .cb-field-group input[type="text"],
+        .cb-field-group select {
+            width: 100%;
+            padding: 7px 10px;
+            font-size: 0.85rem;
+            font-family: var(--font-stack);
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            background: #fff;
+            color: var(--text-primary);
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .cb-field-group input[type="text"]:focus,
+        .cb-field-group select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.12);
+        }
+
+        .cb-field-group input[type="text"].cb-invalid {
+            border-color: #ef4444;
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.1);
+        }
+
+        .cb-field-group select {
+            cursor: pointer;
+            appearance: auto;
+        }
+
+        .cb-full-url {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            word-break: break-all;
+        }
+
+        .cb-no-servers-msg {
+            font-size: 0.85rem;
+            color: #f59e0b;
+            padding: 10px 14px;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+
+        /* Two-column params grid */
+        .cb-params-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px 18px;
+        }
+
+        .cb-params-grid .cb-field-group.cb-full-width {
+            grid-column: 1 / -1;
+        }
+
+        /* Checkbox style for flags */
+        .cb-checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 0 0;
+        }
+
+        .cb-checkbox-group input[type="checkbox"] {
+            accent-color: var(--accent);
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .cb-checkbox-group label {
+            text-transform: none;
+            letter-spacing: normal;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 0;
+            cursor: pointer;
+        }
+
+        /* ===== Command Preview ===== */
+        .cb-preview-section {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px 18px;
+            margin-bottom: 14px;
+        }
+
+        .cb-preview-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .cb-preview-header .cb-preview-title {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+        }
+
+        .cb-btn-add-script {
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 7px 20px;
+            border: none;
+            border-radius: 5px;
+            background: var(--accent);
+            color: #fff;
+            cursor: pointer;
+            transition: background 0.15s, box-shadow 0.15s;
+            white-space: nowrap;
+        }
+
+        .cb-btn-add-script:hover {
+            background: var(--accent-hover);
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2);
+        }
+
+        .cb-btn-add-script:active {
+            transform: translateY(1px);
+        }
+
+        .cb-preview-block {
+            background: #f1f5f9;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            padding: 12px 14px;
+            overflow-x: auto;
+        }
+
+        .cb-preview-block pre {
+            margin: 0;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.82rem;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-all;
+            color: var(--text-primary);
+        }
+
+        .cb-preview-block pre .cb-placeholder {
+            color: #ef4444;
+            font-style: italic;
+        }
+
+        .cb-toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #22c55e;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            animation: cb-toast-in 0.3s ease, cb-toast-out 0.3s ease 1.7s forwards;
+        }
+
+        @keyframes cb-toast-in {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes cb-toast-out {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(12px); }
+        }
+
+        /* ===== Script Output Panel ===== */
+        #bottom {
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .script-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+
+        .script-toolbar button {
+            font-family: var(--font-stack);
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 5px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: #fff;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+            white-space: nowrap;
+        }
+
+        .script-toolbar button:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+
+        .script-toolbar button.btn-copy {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        .script-toolbar button.btn-copy:hover {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .script-toolbar button.btn-copy.copied {
+            background: #22c55e;
+            border-color: #22c55e;
+        }
+
+        .script-toolbar button.btn-clear {
+            color: #dc2626;
+            border-color: #fca5a5;
+        }
+
+        .script-toolbar button.btn-clear:hover {
+            background: #fef2f2;
+            border-color: #dc2626;
+        }
+
+        .script-toolbar .toolbar-separator {
+            width: 1px;
+            height: 20px;
+            background: var(--border-color);
+            flex-shrink: 0;
+        }
+
+        .script-toolbar .toolbar-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .script-toolbar .toolbar-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+        }
+
+        .script-toolbar select {
+            font-family: var(--font-stack);
+            font-size: 0.78rem;
+            padding: 3px 6px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: #fff;
+            color: var(--text-primary);
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        .script-toolbar select:focus {
+            border-color: var(--accent);
+        }
+
+        .script-toolbar .toolbar-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
+
+        .script-toolbar .toolbar-checkbox input[type="checkbox"] {
+            accent-color: var(--accent);
+            width: 14px;
+            height: 14px;
+            cursor: pointer;
+        }
+
+        .script-toolbar .toolbar-checkbox label {
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .script-lines {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 0;
+        }
+
+        .script-lines::-webkit-scrollbar {
+            width: 6px;
+        }
+        .script-lines::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .script-lines::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        .script-line {
+            display: flex;
+            align-items: center;
+            padding: 4px 16px 4px 0;
+            transition: background 0.1s;
+            min-height: 32px;
+        }
+
+        .script-line:hover {
+            background: #f1f5f9;
+        }
+
+        .script-line-number {
+            width: 36px;
+            text-align: right;
+            padding-right: 12px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.72rem;
+            color: #94a3b8;
+            flex-shrink: 0;
+            user-select: none;
+        }
+
+        .script-line-text {
+            flex: 1;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.82rem;
+            color: var(--text-primary);
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-all;
+            min-width: 0;
+        }
+
+        .script-line-actions {
+            display: flex;
+            gap: 2px;
+            flex-shrink: 0;
+            margin-left: 8px;
+            opacity: 0;
+            transition: opacity 0.12s;
+        }
+
+        .script-line:hover .script-line-actions {
+            opacity: 1;
+        }
+
+        .script-line-actions button {
+            font-size: 0.68rem;
+            padding: 2px 6px;
+            border: none;
+            border-radius: 3px;
+            background: transparent;
+            color: #94a3b8;
+            cursor: pointer;
+            transition: background 0.12s, color 0.12s;
+            line-height: 1;
+        }
+
+        .script-line-actions button:hover {
+            background: rgba(0, 0, 0, 0.06);
+            color: var(--text-primary);
+        }
+
+        .script-line-actions button.btn-remove-line:hover {
+            color: #dc2626;
+            background: #fef2f2;
+        }
+
+        .script-line-actions button.btn-move-up:hover,
+        .script-line-actions button.btn-move-down:hover {
+            color: var(--accent);
+            background: #eff6ff;
+        }
+
+        .script-empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            padding: 20px;
+        }
+
+        /* ===== Validation Styles ===== */
+        .cb-field-group select.cb-invalid {
+            border-color: #ef4444;
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.1);
+        }
+
+        .cb-validation-msg {
+            font-size: 0.72rem;
+            color: #ef4444;
+            margin-top: 3px;
+            animation: cb-toast-in 0.2s ease;
+        }
+
+        /* ===== Credential Security Warning ===== */
+        .cred-security-note {
+            font-size: 0.68rem;
+            color: #64748b;
+            font-style: italic;
+            margin-top: 4px;
+        }
+
+        /* ===== Smooth sidebar form transitions ===== */
+        .env-form {
+            animation: form-slide-in 0.2s ease;
+        }
+
+        @keyframes form-slide-in {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+
+    <!-- Header -->
+    <header id="header">
+        <h1><span>FC</span>AdminTools Script Generator</h1>
+    </header>
+
+    <!-- Left Sidebar: Environment Manager -->
+    <aside id="sidebar">
+        <div class="env-header">
+            <div class="panel-title">Environment Manager</div>
+            <button class="btn-add-server" onclick="EnvManager.showServerForm()">+ Add Server</button>
+        </div>
+        <div id="server-form-area"></div>
+        <div id="server-list"></div>
+    </aside>
+
+    <!-- Center Panel: Command Builder -->
+    <main id="center">
+        <div class="panel-title">Command Builder</div>
+        <div id="defaults-bar"></div>
+        <div id="cmd-tabs-bar" class="cmd-tabs"></div>
+        <div id="cmd-grid-area" class="cmd-grid"></div>
+        <div id="command-form-area"></div>
+    </main>
+
+    <!-- Bottom Panel: Script Output -->
+    <section id="bottom">
+        <!-- Rendered by ScriptOutput.render() -->
+    </section>
+
+</div>
+
+<script>
+    /* =============================================================
+       Store - localStorage-backed data persistence module
+       ============================================================= */
+    const Store = (() => {
+        const KEYS = {
+            servers:  'fc_servers',
+            projects: 'fc_projects',
+            script:   'fc_script',
+            switches: 'fc_switches',
+            defaults: 'fc_defaults'
+        };
+
+        const DEFAULT_SWITCHES = {
+            verbosity: 'none',
+            noLogo: false
+        };
+
+        /**
+         * Read a JSON value from localStorage, returning fallback on
+         * missing key or parse error.
+         */
+        function _read(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (raw === null) return fallback;
+                return JSON.parse(raw);
+            } catch {
+                return fallback;
+            }
+        }
+
+        /**
+         * Write a value as JSON to localStorage.
+         */
+        function _write(key, value) {
+            localStorage.setItem(key, JSON.stringify(value));
+        }
+
+        return {
+            /* --- Servers --- */
+            getServers() {
+                return _read(KEYS.servers, []);
+            },
+            saveServers(servers) {
+                _write(KEYS.servers, servers);
+            },
+
+            /* --- Projects --- */
+            getProjects() {
+                return _read(KEYS.projects, []);
+            },
+            saveProjects(projects) {
+                _write(KEYS.projects, projects);
+            },
+
+            /* --- Script Lines --- */
+            getScriptLines() {
+                return _read(KEYS.script, []);
+            },
+            saveScriptLines(lines) {
+                _write(KEYS.script, lines);
+            },
+
+            /* --- Global Switches --- */
+            getGlobalSwitches() {
+                return _read(KEYS.switches, { ...DEFAULT_SWITCHES });
+            },
+            saveGlobalSwitches(switches) {
+                _write(KEYS.switches, switches);
+            },
+
+            /* --- Default Source/Target --- */
+            getDefaults() {
+                return _read(KEYS.defaults, {
+                    sourceServerId: '', sourceProjectId: '',
+                    targetServerId: '', targetProjectId: ''
+                });
+            },
+            saveDefaults(defaults) {
+                _write(KEYS.defaults, defaults);
+            },
+
+            /* --- Utility --- */
+            generateId() {
+                return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+            }
+        };
+    })();
+
+    /* =============================================================
+       COMMANDS - Catalog of all 19 FCAdminTools commands
+       ============================================================= */
+    const COMMANDS = [
+        // ── Project Transfer ──
+        {
+            name: 'DownloadProject',
+            category: 'Project Transfer',
+            description: 'Download a project from server to local filesystem',
+            sourceTarget: 'download',
+            params: [
+                { key: 'CopyTrainingBatches', type: 'select', label: 'Copy training batches', options: ['All', 'LayoutOnly', 'ClassifierOnly', 'None'], defaultValue: 'All' },
+                { key: 'CopyBatches', type: 'flag', label: 'Retrieve all working batches' },
+                { key: 'CopyTrainingSamples', type: 'flag', label: 'Include training batch images' },
+                { key: 'BatchIds', type: 'text', label: 'Comma-separated batch IDs' }
+            ]
+        },
+        {
+            name: 'UploadProject',
+            category: 'Project Transfer',
+            description: 'Upload a local project to a server',
+            sourceTarget: 'upload',
+            params: [
+                { key: 'CopyTrainingBatches', type: 'select', label: 'Copy training batches', options: ['All', 'LayoutOnly', 'ClassifierOnly', 'None'], defaultValue: 'All' },
+                { key: 'CopyTrainingSamples', type: 'flag', label: 'Include training batch images' },
+                { key: 'CheckProjectExists', type: 'flag', label: 'Check if project exists before upload' }
+            ]
+        },
+        {
+            name: 'UpdateProject',
+            category: 'Project Transfer',
+            description: 'Replace an existing project with a newer version',
+            sourceTarget: 'both',
+            params: [
+                { key: 'UpdateDataSets', type: 'flag', label: 'Copy data sets to target' },
+                { key: 'UpdateEnvironmentVariables', type: 'flag', label: 'Copy environment variables to target' }
+            ]
+        },
+        {
+            name: 'UpgradeProject',
+            category: 'Project Transfer',
+            description: 'Upgrade project to latest FlexiCapture version',
+            sourceTarget: 'project',
+            params: [
+                { key: 'UpgradeDocDefs', type: 'flag', label: 'Upgrade document definitions' },
+                { key: 'SkipAutoupgradableParts', type: 'flag', label: 'Skip auto-upgradable parts' }
+            ]
+        },
+
+        // ── Copy Operations ──
+        {
+            name: 'CopyBatchType',
+            category: 'Copy Operations',
+            description: 'Copy batch types between projects',
+            sourceTarget: 'both',
+            params: [
+                { key: 'Name', type: 'text', label: 'Batch type name to copy' },
+                { key: 'TargetName', type: 'text', label: 'New name in target' },
+                { key: 'DocumentDefinitions', type: 'text', label: 'Document definitions for batch type' },
+                { key: 'ClassifierId', type: 'text', label: 'Batch classifier ID' },
+                { key: 'AlwaysAdd', type: 'flag', label: 'Add even if name exists' },
+                { key: 'CopyDefault', type: 'flag', label: 'Copy default batch settings' }
+            ]
+        },
+        {
+            name: 'CopyDocumentDefinition',
+            category: 'Copy Operations',
+            description: 'Copy document definitions between projects',
+            sourceTarget: 'both',
+            params: [
+                { key: 'Name', type: 'text', label: 'Document definition name' },
+                { key: 'UpdateDataSets', type: 'flag', label: 'Copy data sets' }
+            ]
+        },
+        {
+            name: 'CopyImportProfile',
+            category: 'Copy Operations',
+            description: 'Copy import profiles between projects',
+            sourceTarget: 'both',
+            params: [
+                { key: 'Name', type: 'text', label: 'Import profile name' }
+            ]
+        },
+        {
+            name: 'CopyDataType',
+            category: 'Copy Operations',
+            description: 'Copy custom data types between document definitions',
+            sourceTarget: 'both',
+            params: [
+                { key: 'SourceDocumentDefinition', type: 'text', label: 'Source document definition', required: true },
+                { key: 'TargetDocumentDefinition', type: 'text', label: 'Target document definition', required: true },
+                { key: 'Name', type: 'text', label: 'Data type name', required: true }
+            ]
+        },
+        {
+            name: 'SyncTrainingBatches',
+            category: 'Copy Operations',
+            description: 'Sync training models between projects',
+            sourceTarget: 'both',
+            params: [
+                { key: 'CopyTrainingBatches', type: 'select', label: 'Copy training batches', options: ['All', 'LayoutOnly', 'ClassifierOnly', 'None'], defaultValue: 'All' },
+                { key: 'BatchIDs', type: 'text', label: 'Specific batch IDs' },
+                { key: 'CopyTrainingSamples', type: 'flag', label: 'Copy training batch contents' },
+                { key: 'ForceSync', type: 'flag', label: 'Bypass quality checks' },
+                { key: 'DeleteBatchesMissedInSource', type: 'flag', label: 'Remove batches not in source' }
+            ]
+        },
+
+        // ── Configuration ──
+        {
+            name: 'SetEnvironmentVariable',
+            category: 'Configuration',
+            description: 'Create or modify project environment variables',
+            sourceTarget: 'project',
+            params: [
+                { key: 'Name', type: 'text', label: 'Variable name' },
+                { key: 'Value', type: 'text', label: 'Variable value' },
+                { key: 'Type', type: 'select', label: 'Variable type', options: ['String', 'ADOConnectionString'], defaultValue: 'String' },
+                { key: 'Description', type: 'text', label: 'Variable description' }
+            ]
+        },
+        {
+            name: 'SetExportRootPath',
+            category: 'Configuration',
+            description: 'Set the root export path for a project',
+            sourceTarget: 'project',
+            params: [
+                { key: 'ExportPath', type: 'text', label: 'New root export path', required: true }
+            ]
+        },
+        {
+            name: 'UpdateAssembly',
+            category: 'Configuration',
+            description: 'Update external assembly references in a project',
+            sourceTarget: 'project',
+            params: [
+                { key: 'AssemblyPath', type: 'text', label: 'Path to assembly file', required: true },
+                { key: 'DocumentDefinition', type: 'text', label: 'Target document definition' },
+                { key: 'BatchType', type: 'text', label: 'Target batch type' }
+            ]
+        },
+        {
+            name: 'LoadFlexiLayout',
+            category: 'Configuration',
+            description: 'Load a FlexiLayout into a document definition',
+            sourceTarget: 'project',
+            params: [
+                { key: 'DocumentDefinition', type: 'text', label: 'Target document definition', required: true },
+                { key: 'Section', type: 'text', label: 'Section name' },
+                { key: 'FlexiLayoutPath', type: 'text', label: 'Path to .afl/.txt file' },
+                { key: 'MainFlexiLayout', type: 'flag', label: 'Replace main FlexiLayout' },
+                { key: 'RemoveOldFields', type: 'flag', label: 'Delete old FlexiLayout fields' }
+            ]
+        },
+
+        // ── Maintenance ──
+        {
+            name: 'CompactProject',
+            category: 'Maintenance',
+            description: 'Remove unused document definitions and free storage',
+            sourceTarget: 'project',
+            params: []
+        },
+        {
+            name: 'CheckProjectsVersion',
+            category: 'Maintenance',
+            description: 'Check project version compatibility',
+            sourceTarget: 'project',
+            params: [
+                { key: 'ListProjects', type: 'flag', label: 'List projects needing updates' }
+            ]
+        },
+        {
+            name: 'DeleteTrainingSamples',
+            category: 'Maintenance',
+            description: 'Remove training batch documents and images',
+            sourceTarget: 'project',
+            params: [
+                { key: 'TrainingBatches', type: 'select', label: 'Training batches to delete', options: ['All', 'LayoutOnly', 'ClassifierOnly', 'None'], defaultValue: 'All' },
+                { key: 'DeleteOlderThan', type: 'text', label: 'Days threshold' },
+                { key: 'LockTraining', type: 'flag', label: 'Disable further training after deletion' }
+            ]
+        },
+        {
+            name: 'FindHotFolders',
+            category: 'Maintenance',
+            description: 'Find hot folder configurations',
+            sourceTarget: 'project',
+            params: []
+        },
+        {
+            name: 'DownloadNormalizationSettings',
+            category: 'Maintenance',
+            description: 'Download normalization settings',
+            sourceTarget: 'project',
+            params: []
+        },
+        {
+            name: 'UpdateNormalizationSettings',
+            category: 'Maintenance',
+            description: 'Update normalization settings',
+            sourceTarget: 'project',
+            params: []
+        }
+    ];
+
+    /* =============================================================
+       EnvManager - Server & Project CRUD with inline forms
+       ============================================================= */
+    const EnvManager = (() => {
+        // Track which servers are expanded and which forms are open
+        const state = {
+            expandedServers: new Set(),
+            editingServerId: null,   // null = add mode, string = editing that id
+            showingServerForm: false,
+            // Per-server project form state
+            projectForms: {}         // serverId -> { show: bool, editingId: null|string }
+        };
+
+        /* ----------------------------------------------------------
+           Utility
+           ---------------------------------------------------------- */
+        function escHTML(str) {
+            if (!str) return '';
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        /* ----------------------------------------------------------
+           DOM builder helpers (safe - no innerHTML)
+           ---------------------------------------------------------- */
+        function el(tag, attrs, children) {
+            const node = document.createElement(tag);
+            if (attrs) {
+                for (const [k, v] of Object.entries(attrs)) {
+                    if (k === 'className') node.className = v;
+                    else if (k === 'textContent') node.textContent = v;
+                    else if (k.startsWith('on') && typeof v === 'function') {
+                        node.addEventListener(k.slice(2).toLowerCase(), v);
+                    } else if (k === 'htmlFor') node.htmlFor = v;
+                    else if (k === 'style' && typeof v === 'object') {
+                        Object.assign(node.style, v);
+                    } else node.setAttribute(k, v);
+                }
+            }
+            if (children) {
+                if (!Array.isArray(children)) children = [children];
+                for (const c of children) {
+                    if (typeof c === 'string') node.appendChild(document.createTextNode(c));
+                    else if (c) node.appendChild(c);
+                }
+            }
+            return node;
+        }
+
+        function text(str) {
+            return document.createTextNode(str);
+        }
+
+        /* ----------------------------------------------------------
+           Server Form (DOM-built)
+           ---------------------------------------------------------- */
+        function buildServerForm(server) {
+            const isEdit = !!server;
+            const s = server || { name: '', type: 'server', url: '', tenant: '', authType: 'windows', username: '', password: '' };
+            const isServer = s.type === 'server';
+            const isCreds = s.authType === 'credentials';
+
+            const form = el('div', { className: 'env-form', id: 'server-form' });
+
+            // Name
+            form.appendChild(el('label', { textContent: 'Name' }));
+            const nameInput = el('input', { type: 'text', id: 'sf-name', value: s.name, placeholder: 'e.g. Production' });
+            form.appendChild(nameInput);
+
+            // Type
+            form.appendChild(el('label', { textContent: 'Type' }));
+            const typeGroup = el('div', { className: 'radio-group' });
+            const radioServer = el('input', { type: 'radio', name: 'sf-type', value: 'server' });
+            if (isServer) radioServer.checked = true;
+            const radioLocal = el('input', { type: 'radio', name: 'sf-type', value: 'local' });
+            if (!isServer) radioLocal.checked = true;
+
+            const lblServer = el('label', {}, [radioServer, text(' Server')]);
+            const lblLocal = el('label', {}, [radioLocal, text(' Local')]);
+            typeGroup.appendChild(lblServer);
+            typeGroup.appendChild(lblLocal);
+            form.appendChild(typeGroup);
+
+            // Server-specific fields container
+            const serverFields = el('div', { id: 'sf-server-fields', className: 'conditional-field' + (isServer ? ' visible' : '') });
+
+            // URL
+            serverFields.appendChild(el('label', { textContent: 'URL' }));
+            const urlInput = el('input', { type: 'text', id: 'sf-url', value: s.url, placeholder: 'e.g. https://fc-server.example.com' });
+            serverFields.appendChild(urlInput);
+
+            // Tenant
+            const tenantLabel = el('label');
+            tenantLabel.appendChild(text('Tenant '));
+            tenantLabel.appendChild(el('span', { style: { fontWeight: '400', textTransform: 'none', letterSpacing: 'normal', fontSize: '0.7rem', color: '#475569' }, textContent: '(optional)' }));
+            serverFields.appendChild(tenantLabel);
+            const tenantInput = el('input', { type: 'text', id: 'sf-tenant', value: s.tenant || '', placeholder: 'e.g. default' });
+            serverFields.appendChild(tenantInput);
+
+            // Authentication
+            serverFields.appendChild(el('label', { textContent: 'Authentication' }));
+            const authGroup = el('div', { className: 'radio-group' });
+            const radioWin = el('input', { type: 'radio', name: 'sf-auth', value: 'windows' });
+            if (!isCreds) radioWin.checked = true;
+            const radioCred = el('input', { type: 'radio', name: 'sf-auth', value: 'credentials' });
+            if (isCreds) radioCred.checked = true;
+
+            const lblWin = el('label', {}, [radioWin, text(' Windows Auth')]);
+            const lblCred = el('label', {}, [radioCred, text(' Credentials')]);
+            authGroup.appendChild(lblWin);
+            authGroup.appendChild(lblCred);
+            serverFields.appendChild(authGroup);
+
+            // Credential fields
+            const credFields = el('div', { id: 'sf-cred-fields', className: 'conditional-field' + (isCreds ? ' visible' : '') });
+            credFields.appendChild(el('label', { textContent: 'Username' }));
+            const usernameInput = el('input', { type: 'text', id: 'sf-username', value: s.username || '', placeholder: 'Username' });
+            credFields.appendChild(usernameInput);
+            credFields.appendChild(el('label', { textContent: 'Password' }));
+            const passwordInput = el('input', { type: 'password', id: 'sf-password', value: s.password || '', placeholder: 'Password' });
+            credFields.appendChild(passwordInput);
+            credFields.appendChild(el('div', { className: 'cred-security-note', textContent: 'Stored in browser localStorage' }));
+            serverFields.appendChild(credFields);
+
+            form.appendChild(serverFields);
+
+            // Wire up type radio change
+            radioServer.addEventListener('change', () => onServerTypeChange());
+            radioLocal.addEventListener('change', () => onServerTypeChange());
+            radioWin.addEventListener('change', () => onAuthTypeChange());
+            radioCred.addEventListener('change', () => onAuthTypeChange());
+
+            // Actions
+            const actions = el('div', { className: 'form-actions' });
+            const saveBtn = el('button', { className: 'btn-save', textContent: isEdit ? 'Update' : 'Save' });
+            saveBtn.addEventListener('click', () => saveServer(isEdit ? s.id : ''));
+            const cancelBtn = el('button', { className: 'btn-cancel', textContent: 'Cancel' });
+            cancelBtn.addEventListener('click', () => cancelServerForm());
+            actions.appendChild(saveBtn);
+            actions.appendChild(cancelBtn);
+            form.appendChild(actions);
+
+            return form;
+        }
+
+        /* ----------------------------------------------------------
+           Project Form (DOM-built)
+           ---------------------------------------------------------- */
+        function buildProjectForm(serverId, project) {
+            const isEdit = !!project;
+            const p = project || { name: '', path: '' };
+
+            const form = el('div', { className: 'env-form', id: 'pf-' + serverId });
+
+            form.appendChild(el('label', { textContent: 'Name' }));
+            const nameInput = el('input', { type: 'text', id: 'pf-name-' + serverId, value: p.name, placeholder: 'e.g. Banking_eng' });
+            form.appendChild(nameInput);
+
+            form.appendChild(el('label', { textContent: 'Path' }));
+            const pathInput = el('input', { type: 'text', id: 'pf-path-' + serverId, value: p.path, placeholder: 'e.g. 1/Banking_eng' });
+            form.appendChild(pathInput);
+
+            const actions = el('div', { className: 'form-actions' });
+            const saveBtn = el('button', { className: 'btn-save', textContent: isEdit ? 'Update' : 'Save' });
+            saveBtn.addEventListener('click', () => saveProject(serverId, isEdit ? p.id : ''));
+            const cancelBtn = el('button', { className: 'btn-cancel', textContent: 'Cancel' });
+            cancelBtn.addEventListener('click', () => cancelProjectForm(serverId));
+            actions.appendChild(saveBtn);
+            actions.appendChild(cancelBtn);
+            form.appendChild(actions);
+
+            return form;
+        }
+
+        /* ----------------------------------------------------------
+           Render the full server list
+           ---------------------------------------------------------- */
+        function render() {
+            const servers = Store.getServers();
+            const projects = Store.getProjects();
+            const listEl = document.getElementById('server-list');
+            const formArea = document.getElementById('server-form-area');
+
+            // Clear existing content
+            formArea.textContent = '';
+            listEl.textContent = '';
+
+            // Render server form area (top-level add form)
+            if (state.showingServerForm && state.editingServerId === null) {
+                formArea.appendChild(buildServerForm(null));
+            }
+
+            if (servers.length === 0 && !state.showingServerForm) {
+                listEl.appendChild(el('p', { className: 'empty-servers-msg', textContent: 'No servers configured. Add a server to get started.' }));
+                return;
+            }
+
+            for (const server of servers) {
+                const isExpanded = state.expandedServers.has(server.id);
+                const serverProjects = projects.filter(p => p.serverId === server.id);
+                const isEditing = state.showingServerForm && state.editingServerId === server.id;
+                const pFormState = state.projectForms[server.id];
+                const showProjectForm = pFormState && pFormState.show;
+                const editingProjectId = pFormState ? pFormState.editingId : null;
+
+                const card = el('div', { className: 'server-card' + (isExpanded ? ' expanded' : ''), 'data-server-id': server.id });
+
+                // --- Header ---
+                const header = el('div', { className: 'server-card-header' });
+                header.addEventListener('click', (e) => toggleServer(server.id, e));
+
+                // Arrow
+                header.appendChild(el('span', { className: 'collapse-arrow', textContent: '\u25B6' }));
+
+                // Info block
+                const info = el('div', { className: 'server-info' });
+                const nameRow = el('div', { className: 'server-name-row' });
+                nameRow.appendChild(el('span', { className: 'server-name', textContent: server.name }));
+                const typeClass = server.type === 'server' ? 'type-server' : 'type-local';
+                const typeName = server.type === 'server' ? 'SRV' : 'LCL';
+                nameRow.appendChild(el('span', { className: 'server-type-badge ' + typeClass, textContent: typeName }));
+                info.appendChild(nameRow);
+
+                const urlDisplay = server.type === 'server' ? server.url : 'Local';
+                info.appendChild(el('span', { className: 'server-url', textContent: urlDisplay }));
+                header.appendChild(info);
+
+                // Action buttons
+                const actionsDiv = el('div', { className: 'server-actions' });
+                const editBtn = el('button', { className: 'btn-edit-server', title: 'Edit server', textContent: '\u270E' });
+                editBtn.addEventListener('click', (e) => { e.stopPropagation(); editServer(server.id); });
+                const deleteBtn = el('button', { className: 'btn-delete-server', title: 'Delete server', textContent: '\uD83D\uDDD1' });
+                deleteBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteServer(server.id); });
+                actionsDiv.appendChild(editBtn);
+                actionsDiv.appendChild(deleteBtn);
+                header.appendChild(actionsDiv);
+
+                card.appendChild(header);
+
+                // --- Body (collapsible) ---
+                const body = el('div', { className: 'server-card-body' });
+                const bodyInner = el('div', { className: 'server-card-body-inner' });
+
+                // Edit server form (inside card body)
+                if (isEditing) {
+                    bodyInner.appendChild(buildServerForm(server));
+                }
+
+                // Project list
+                const projectList = el('div', { className: 'project-list' });
+
+                if (serverProjects.length === 0 && !showProjectForm) {
+                    projectList.appendChild(el('div', { className: 'empty-projects-msg', textContent: 'No projects yet' }));
+                }
+
+                for (const proj of serverProjects) {
+                    if (showProjectForm && editingProjectId === proj.id) {
+                        projectList.appendChild(buildProjectForm(server.id, proj));
+                    } else {
+                        const item = el('div', { className: 'project-item' });
+                        const pInfo = el('div', { className: 'project-info' });
+                        pInfo.appendChild(el('div', { className: 'project-name', textContent: proj.name }));
+                        const fullUrl = server.type === 'server'
+                            ? server.url + '/' + proj.path
+                            : proj.path;
+                        pInfo.appendChild(el('div', { className: 'project-path', title: fullUrl, textContent: fullUrl }));
+                        item.appendChild(pInfo);
+
+                        const pActions = el('div', { className: 'project-actions' });
+                        const pEditBtn = el('button', { title: 'Edit project', textContent: '\u270E' });
+                        pEditBtn.addEventListener('click', () => editProject(server.id, proj.id));
+                        const pDelBtn = el('button', { className: 'btn-delete-project', title: 'Delete project', textContent: '\uD83D\uDDD1' });
+                        pDelBtn.addEventListener('click', () => deleteProject(proj.id));
+                        pActions.appendChild(pEditBtn);
+                        pActions.appendChild(pDelBtn);
+                        item.appendChild(pActions);
+
+                        projectList.appendChild(item);
+                    }
+                }
+
+                bodyInner.appendChild(projectList);
+
+                // Add project form (new) or button
+                if (showProjectForm && editingProjectId === null) {
+                    bodyInner.appendChild(buildProjectForm(server.id, null));
+                } else {
+                    const addProjBtn = el('button', { className: 'btn-add-project', textContent: '+ Add Project' });
+                    addProjBtn.addEventListener('click', () => showProjectFormFn(server.id));
+                    bodyInner.appendChild(addProjBtn);
+                }
+
+                body.appendChild(bodyInner);
+                card.appendChild(body);
+                listEl.appendChild(card);
+            }
+        }
+
+        /* ----------------------------------------------------------
+           Server CRUD
+           ---------------------------------------------------------- */
+        function showServerFormFn_top() {
+            state.showingServerForm = true;
+            state.editingServerId = null;
+            render();
+        }
+
+        function cancelServerForm() {
+            state.showingServerForm = false;
+            state.editingServerId = null;
+            render();
+        }
+
+        function saveServer(editId) {
+            const name = document.getElementById('sf-name').value.trim();
+            const typeRadio = document.querySelector('input[name="sf-type"]:checked');
+            const type = typeRadio ? typeRadio.value : 'server';
+
+            if (!name) {
+                alert('Server name is required.');
+                return;
+            }
+
+            let url = '';
+            let tenant = '';
+            let authType = 'windows';
+            let username = '';
+            let password = '';
+
+            if (type === 'server') {
+                url = document.getElementById('sf-url').value.trim();
+                tenant = document.getElementById('sf-tenant').value.trim();
+                const authRadio = document.querySelector('input[name="sf-auth"]:checked');
+                authType = authRadio ? authRadio.value : 'windows';
+
+                if (authType === 'credentials') {
+                    username = document.getElementById('sf-username').value.trim();
+                    password = document.getElementById('sf-password').value;
+                    // If both are empty, treat as windows auth
+                    if (!username && !password) {
+                        authType = 'windows';
+                    }
+                }
+            }
+
+            const servers = Store.getServers();
+
+            if (editId) {
+                // Update existing
+                const idx = servers.findIndex(s => s.id === editId);
+                if (idx !== -1) {
+                    servers[idx] = { ...servers[idx], name, type, url, tenant, authType, username, password };
+                }
+            } else {
+                // Add new
+                servers.push({
+                    id: Store.generateId(),
+                    name,
+                    type,
+                    url,
+                    tenant,
+                    authType,
+                    username,
+                    password
+                });
+            }
+
+            Store.saveServers(servers);
+            state.showingServerForm = false;
+            state.editingServerId = null;
+
+            // Auto-expand newly added server
+            if (!editId && servers.length > 0) {
+                state.expandedServers.add(servers[servers.length - 1].id);
+            }
+
+            render();
+        }
+
+        function editServer(serverId) {
+            state.showingServerForm = true;
+            state.editingServerId = serverId;
+            // Ensure the server is expanded so the edit form is visible
+            state.expandedServers.add(serverId);
+            render();
+        }
+
+        function deleteServer(serverId) {
+            const servers = Store.getServers();
+            const server = servers.find(s => s.id === serverId);
+            if (!server) return;
+
+            if (!confirm('Delete server "' + server.name + '" and all its projects?')) return;
+
+            // Remove server
+            const filtered = servers.filter(s => s.id !== serverId);
+            Store.saveServers(filtered);
+
+            // Cascade: remove all projects belonging to this server
+            const projects = Store.getProjects().filter(p => p.serverId !== serverId);
+            Store.saveProjects(projects);
+
+            // Clean up state
+            state.expandedServers.delete(serverId);
+            delete state.projectForms[serverId];
+            if (state.editingServerId === serverId) {
+                state.showingServerForm = false;
+                state.editingServerId = null;
+            }
+
+            render();
+        }
+
+        /* ----------------------------------------------------------
+           Project CRUD
+           ---------------------------------------------------------- */
+        function showProjectFormFn(serverId, projectId) {
+            state.projectForms[serverId] = { show: true, editingId: projectId || null };
+            // Ensure server is expanded
+            state.expandedServers.add(serverId);
+            render();
+        }
+
+        function cancelProjectForm(serverId) {
+            delete state.projectForms[serverId];
+            render();
+        }
+
+        function saveProject(serverId, editId) {
+            const nameEl = document.getElementById('pf-name-' + serverId);
+            const pathEl = document.getElementById('pf-path-' + serverId);
+            if (!nameEl || !pathEl) return;
+
+            const name = nameEl.value.trim();
+            const path = pathEl.value.trim();
+
+            if (!name) {
+                alert('Project name is required.');
+                return;
+            }
+            if (!path) {
+                alert('Project path is required.');
+                return;
+            }
+
+            const projects = Store.getProjects();
+
+            if (editId) {
+                const idx = projects.findIndex(p => p.id === editId);
+                if (idx !== -1) {
+                    projects[idx] = { ...projects[idx], name, path };
+                }
+            } else {
+                projects.push({
+                    id: Store.generateId(),
+                    serverId,
+                    name,
+                    path
+                });
+            }
+
+            Store.saveProjects(projects);
+            delete state.projectForms[serverId];
+            render();
+        }
+
+        function editProject(serverId, projectId) {
+            state.projectForms[serverId] = { show: true, editingId: projectId };
+            state.expandedServers.add(serverId);
+            render();
+        }
+
+        function deleteProject(projectId) {
+            const projects = Store.getProjects();
+            const proj = projects.find(p => p.id === projectId);
+            if (!proj) return;
+
+            if (!confirm('Delete project "' + proj.name + '"?')) return;
+
+            Store.saveProjects(projects.filter(p => p.id !== projectId));
+            render();
+        }
+
+        /* ----------------------------------------------------------
+           Toggle / Conditional field helpers
+           ---------------------------------------------------------- */
+        function toggleServer(serverId, event) {
+            // Don't toggle if clicking actions
+            if (event && event.target.closest('.server-actions')) return;
+
+            if (state.expandedServers.has(serverId)) {
+                state.expandedServers.delete(serverId);
+            } else {
+                state.expandedServers.add(serverId);
+            }
+            render();
+        }
+
+        function onServerTypeChange() {
+            const typeRadio = document.querySelector('input[name="sf-type"]:checked');
+            const serverFields = document.getElementById('sf-server-fields');
+            if (typeRadio && serverFields) {
+                if (typeRadio.value === 'server') {
+                    serverFields.classList.add('visible');
+                } else {
+                    serverFields.classList.remove('visible');
+                }
+            }
+        }
+
+        function onAuthTypeChange() {
+            const authRadio = document.querySelector('input[name="sf-auth"]:checked');
+            const credFields = document.getElementById('sf-cred-fields');
+            if (authRadio && credFields) {
+                if (authRadio.value === 'credentials') {
+                    credFields.classList.add('visible');
+                } else {
+                    credFields.classList.remove('visible');
+                }
+            }
+        }
+
+        // Public API
+        return {
+            render,
+            showServerForm: showServerFormFn_top,
+            cancelServerForm,
+            saveServer,
+            editServer,
+            deleteServer,
+            showProjectForm: showProjectFormFn,
+            cancelProjectForm,
+            saveProject,
+            editProject,
+            deleteProject,
+            toggleServer,
+            onServerTypeChange,
+            onAuthTypeChange
+        };
+    })();
+
+    /* =============================================================
+       CommandPicker - Category tabs + command card grid
+       ============================================================= */
+    const CommandPicker = (() => {
+        const CATEGORIES = [...new Set(COMMANDS.map(c => c.category))];
+
+        const state = {
+            activeCategory: CATEGORIES[0],
+            selectedCommandName: null
+        };
+
+        /**
+         * Render the full command picker (tabs + cards).
+         */
+        function render() {
+            renderTabs();
+            renderCards();
+        }
+
+        /**
+         * Render category tab buttons.
+         */
+        function renderTabs() {
+            const bar = document.getElementById('cmd-tabs-bar');
+            bar.textContent = '';
+
+            for (const cat of CATEGORIES) {
+                const btn = document.createElement('button');
+                btn.className = 'cmd-tab' + (cat === state.activeCategory ? ' active' : '');
+                btn.textContent = cat;
+                btn.addEventListener('click', () => selectCategory(cat));
+                bar.appendChild(btn);
+            }
+        }
+
+        /**
+         * Render command cards for the active category.
+         */
+        function renderCards() {
+            const grid = document.getElementById('cmd-grid-area');
+            grid.textContent = '';
+
+            const filtered = COMMANDS.filter(c => c.category === state.activeCategory);
+
+            for (const cmd of filtered) {
+                const card = document.createElement('div');
+                card.className = 'cmd-card' + (cmd.name === state.selectedCommandName ? ' selected' : '');
+                card.addEventListener('click', () => selectCommand(cmd.name));
+
+                const nameDiv = document.createElement('div');
+                nameDiv.className = 'cmd-card-name';
+                nameDiv.textContent = cmd.name;
+                card.appendChild(nameDiv);
+
+                const descDiv = document.createElement('div');
+                descDiv.className = 'cmd-card-desc';
+                descDiv.textContent = cmd.description;
+                card.appendChild(descDiv);
+
+                grid.appendChild(card);
+            }
+        }
+
+        /**
+         * Switch the active category tab.
+         * Deselects any selected command and clears the form area.
+         */
+        function selectCategory(category) {
+            state.activeCategory = category;
+            state.selectedCommandName = null;
+            // Clear the command builder form when switching categories
+            if (typeof CommandBuilder !== 'undefined') {
+                CommandBuilder.clearForm();
+            } else {
+                document.getElementById('command-form-area').textContent = '';
+            }
+            render();
+        }
+
+        /**
+         * Select (highlight) a command card and store the selection.
+         * Renders or clears the CommandBuilder form accordingly.
+         */
+        function selectCommand(commandName) {
+            // Toggle off if clicking the same command
+            if (state.selectedCommandName === commandName) {
+                state.selectedCommandName = null;
+                if (typeof CommandBuilder !== 'undefined') {
+                    CommandBuilder.clearForm();
+                }
+            } else {
+                state.selectedCommandName = commandName;
+                // Render the command builder form for the selected command
+                const cmdDef = COMMANDS.find(c => c.name === commandName);
+                if (cmdDef && typeof CommandBuilder !== 'undefined') {
+                    CommandBuilder.renderForm(cmdDef);
+                }
+            }
+            renderCards();
+        }
+
+        /**
+         * Returns the selected COMMANDS entry, or null if none selected.
+         */
+        function getSelectedCommand() {
+            if (!state.selectedCommandName) return null;
+            return COMMANDS.find(c => c.name === state.selectedCommandName) || null;
+        }
+
+        return {
+            render,
+            selectCategory,
+            selectCommand,
+            getSelectedCommand
+        };
+    })();
+
+    /* =============================================================
+       ScriptOutput - Full-featured bottom panel for script output
+       ============================================================= */
+    const ScriptOutput = (() => {
+
+        function el(tag, attrs, children) {
+            const node = document.createElement(tag);
+            if (attrs) {
+                for (const [k, v] of Object.entries(attrs)) {
+                    if (k === 'className') node.className = v;
+                    else if (k === 'textContent') node.textContent = v;
+                    else if (k.startsWith('on') && typeof v === 'function') {
+                        node.addEventListener(k.slice(2).toLowerCase(), v);
+                    } else if (k === 'htmlFor') node.htmlFor = v;
+                    else if (k === 'style' && typeof v === 'object') {
+                        Object.assign(node.style, v);
+                    } else node.setAttribute(k, v);
+                }
+            }
+            if (children) {
+                if (!Array.isArray(children)) children = [children];
+                for (const c of children) {
+                    if (typeof c === 'string') node.appendChild(document.createTextNode(c));
+                    else if (c) node.appendChild(c);
+                }
+            }
+            return node;
+        }
+
+        /**
+         * Build the global switches suffix string for display/copy.
+         */
+        function getGlobalSwitchesSuffix() {
+            const sw = Store.getGlobalSwitches();
+            let suffix = '';
+            if (sw.noLogo) suffix += ' /NoLogo';
+            if (sw.verbosity && sw.verbosity !== 'none') {
+                suffix += ' /Verbosity=' + sw.verbosity;
+            }
+            return suffix;
+        }
+
+        /**
+         * Build the toolbar element.
+         */
+        function buildToolbar() {
+            const sw = Store.getGlobalSwitches();
+            const toolbar = el('div', { className: 'script-toolbar' });
+
+            // Copy to Clipboard button
+            const copyBtn = el('button', { className: 'btn-copy', textContent: 'Copy to Clipboard' });
+            copyBtn.addEventListener('click', () => copyToClipboard(copyBtn));
+            toolbar.appendChild(copyBtn);
+
+            // Clear All button
+            const clearBtn = el('button', { className: 'btn-clear', textContent: 'Clear All' });
+            clearBtn.addEventListener('click', () => clear());
+            toolbar.appendChild(clearBtn);
+
+            // Separator
+            toolbar.appendChild(el('div', { className: 'toolbar-separator' }));
+
+            // Verbosity dropdown
+            const verbGroup = el('div', { className: 'toolbar-group' });
+            verbGroup.appendChild(el('span', { className: 'toolbar-label', textContent: 'Verbosity' }));
+            const verbSelect = el('select', { id: 'so-verbosity' });
+            const verbOptions = [
+                { value: 'none', label: 'None' },
+                { value: 'All', label: 'All' },
+                { value: 'Warnings', label: 'Warnings' },
+                { value: 'Errors', label: 'Errors' }
+            ];
+            for (const opt of verbOptions) {
+                const option = el('option', { value: opt.value, textContent: opt.label });
+                if (opt.value === sw.verbosity) option.selected = true;
+                verbSelect.appendChild(option);
+            }
+            verbSelect.addEventListener('change', () => {
+                saveGlobalSwitchesFromUI();
+                renderLines();
+            });
+            verbGroup.appendChild(verbSelect);
+            toolbar.appendChild(verbGroup);
+
+            // Separator
+            toolbar.appendChild(el('div', { className: 'toolbar-separator' }));
+
+            // NoLogo checkbox
+            const noLogoGroup = el('div', { className: 'toolbar-checkbox' });
+            const noLogoCb = el('input', { type: 'checkbox', id: 'so-nologo' });
+            if (sw.noLogo) noLogoCb.checked = true;
+            noLogoCb.addEventListener('change', () => {
+                saveGlobalSwitchesFromUI();
+                renderLines();
+            });
+            const noLogoLabel = el('label', { htmlFor: 'so-nologo', textContent: '/NoLogo' });
+            noLogoGroup.appendChild(noLogoCb);
+            noLogoGroup.appendChild(noLogoLabel);
+            toolbar.appendChild(noLogoGroup);
+
+            return toolbar;
+        }
+
+        /**
+         * Read global switch state from toolbar UI and save to Store.
+         */
+        function saveGlobalSwitchesFromUI() {
+            const verbSelect = document.getElementById('so-verbosity');
+            const noLogoCb = document.getElementById('so-nologo');
+            const sw = {
+                verbosity: verbSelect ? verbSelect.value : 'none',
+                noLogo: noLogoCb ? noLogoCb.checked : false
+            };
+            Store.saveGlobalSwitches(sw);
+        }
+
+        /**
+         * Render just the line items (called when global switches change without full re-render).
+         */
+        function renderLines() {
+            const container = document.getElementById('so-lines');
+            if (!container) return;
+            container.textContent = '';
+
+            const lines = Store.getScriptLines();
+            const suffix = getGlobalSwitchesSuffix();
+
+            if (lines.length === 0) {
+                container.appendChild(el('div', { className: 'script-empty', textContent: 'Add commands to build your script.' }));
+                return;
+            }
+
+            for (let i = 0; i < lines.length; i++) {
+                const lineEl = el('div', { className: 'script-line' });
+
+                // Line number
+                lineEl.appendChild(el('span', { className: 'script-line-number', textContent: String(i + 1) }));
+
+                // Command text with global switches appended for display
+                lineEl.appendChild(el('span', { className: 'script-line-text', textContent: lines[i] + suffix }));
+
+                // Action buttons
+                const actions = el('div', { className: 'script-line-actions' });
+
+                // Move up
+                if (i > 0) {
+                    const upBtn = el('button', { className: 'btn-move-up', title: 'Move up', textContent: '\u25B2' });
+                    const idx = i;
+                    upBtn.addEventListener('click', () => moveCommand(idx, idx - 1));
+                    actions.appendChild(upBtn);
+                }
+
+                // Move down
+                if (i < lines.length - 1) {
+                    const downBtn = el('button', { className: 'btn-move-down', title: 'Move down', textContent: '\u25BC' });
+                    const idx = i;
+                    downBtn.addEventListener('click', () => moveCommand(idx, idx + 1));
+                    actions.appendChild(downBtn);
+                }
+
+                // Remove
+                const removeBtn = el('button', { className: 'btn-remove-line', title: 'Remove', textContent: '\u2715' });
+                const idx = i;
+                removeBtn.addEventListener('click', () => removeCommand(idx));
+                actions.appendChild(removeBtn);
+
+                lineEl.appendChild(actions);
+                container.appendChild(lineEl);
+            }
+        }
+
+        /**
+         * Render the full bottom panel (toolbar + script lines).
+         */
+        function render() {
+            const bottom = document.getElementById('bottom');
+            bottom.textContent = '';
+
+            // Toolbar
+            bottom.appendChild(buildToolbar());
+
+            // Lines container
+            const linesContainer = el('div', { className: 'script-lines', id: 'so-lines' });
+            bottom.appendChild(linesContainer);
+
+            renderLines();
+        }
+
+        /**
+         * Add a command string and re-render.
+         */
+        function addCommand(commandStr) {
+            const lines = Store.getScriptLines();
+            lines.push(commandStr);
+            Store.saveScriptLines(lines);
+            renderLines();
+        }
+
+        /**
+         * Remove a command by index and re-render.
+         */
+        function removeCommand(index) {
+            const lines = Store.getScriptLines();
+            if (index >= 0 && index < lines.length) {
+                lines.splice(index, 1);
+                Store.saveScriptLines(lines);
+                renderLines();
+            }
+        }
+
+        /**
+         * Move a command from one index to another and re-render.
+         */
+        function moveCommand(fromIndex, toIndex) {
+            const lines = Store.getScriptLines();
+            if (fromIndex < 0 || fromIndex >= lines.length) return;
+            if (toIndex < 0 || toIndex >= lines.length) return;
+            const item = lines.splice(fromIndex, 1)[0];
+            lines.splice(toIndex, 0, item);
+            Store.saveScriptLines(lines);
+            renderLines();
+        }
+
+        /**
+         * Copy all commands to clipboard with global switches applied.
+         */
+        function copyToClipboard(btnEl) {
+            const lines = Store.getScriptLines();
+            if (lines.length === 0) return;
+
+            const suffix = getGlobalSwitchesSuffix();
+            const text = lines.map(l => l + suffix).join('\n');
+
+            navigator.clipboard.writeText(text).then(() => {
+                // Show brief "Copied!" feedback
+                if (btnEl) {
+                    const original = btnEl.textContent;
+                    btnEl.textContent = 'Copied!';
+                    btnEl.classList.add('copied');
+                    setTimeout(() => {
+                        btnEl.textContent = original;
+                        btnEl.classList.remove('copied');
+                    }, 1500);
+                }
+            }).catch(() => {
+                // Fallback for older browsers
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                if (btnEl) {
+                    const original = btnEl.textContent;
+                    btnEl.textContent = 'Copied!';
+                    btnEl.classList.add('copied');
+                    setTimeout(() => {
+                        btnEl.textContent = original;
+                        btnEl.classList.remove('copied');
+                    }, 1500);
+                }
+            });
+        }
+
+        /**
+         * Clear all commands with confirm dialog.
+         */
+        function clear() {
+            const lines = Store.getScriptLines();
+            if (lines.length === 0) return;
+            if (!confirm('Clear all ' + lines.length + ' command(s) from the script?')) return;
+            Store.saveScriptLines([]);
+            renderLines();
+        }
+
+        return {
+            render,
+            addCommand,
+            removeCommand,
+            moveCommand,
+            copyToClipboard,
+            clear
+        };
+    })();
+
+    /* =============================================================
+       CommandBuilder - Dynamic parameter form + command generator
+       ============================================================= */
+    const CommandBuilder = (() => {
+        let currentCommand = null;
+        let _inputHandler = null;
+        let _changeHandler = null;
+
+        /* ----------------------------------------------------------
+           Utility helpers
+           ---------------------------------------------------------- */
+        function escHTML(str) {
+            if (!str) return '';
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function el(tag, attrs, children) {
+            const node = document.createElement(tag);
+            if (attrs) {
+                for (const [k, v] of Object.entries(attrs)) {
+                    if (k === 'className') node.className = v;
+                    else if (k === 'textContent') node.textContent = v;
+                    else if (k.startsWith('on') && typeof v === 'function') {
+                        node.addEventListener(k.slice(2).toLowerCase(), v);
+                    } else if (k === 'htmlFor') node.htmlFor = v;
+                    else if (k === 'style' && typeof v === 'object') {
+                        Object.assign(node.style, v);
+                    } else node.setAttribute(k, v);
+                }
+            }
+            if (children) {
+                if (!Array.isArray(children)) children = [children];
+                for (const c of children) {
+                    if (typeof c === 'string') node.appendChild(document.createTextNode(c));
+                    else if (c) node.appendChild(c);
+                }
+            }
+            return node;
+        }
+
+        /* ----------------------------------------------------------
+           Build a Server dropdown
+           ---------------------------------------------------------- */
+        function buildServerDropdown(idPrefix) {
+            const servers = Store.getServers();
+            const group = el('div', { className: 'cb-field-group' });
+
+            let labelText = 'Server';
+            if (idPrefix === 'cb-source') labelText = 'Source Server';
+            else if (idPrefix === 'cb-target') labelText = 'Target Server';
+
+            const label = el('label', { htmlFor: idPrefix + '-server', textContent: labelText });
+            group.appendChild(label);
+
+            const select = el('select', { id: idPrefix + '-server', 'data-role': 'server-select', 'data-prefix': idPrefix });
+            select.appendChild(el('option', { value: '', textContent: '-- Select Server --' }));
+            for (const s of servers) {
+                const display = s.name + (s.type === 'server' ? ' (' + s.url + ')' : ' (Local)');
+                select.appendChild(el('option', { value: s.id, textContent: display }));
+            }
+            group.appendChild(select);
+            return group;
+        }
+
+        /* ----------------------------------------------------------
+           Build a Project dropdown (cascading from server)
+           ---------------------------------------------------------- */
+        function buildProjectDropdown(idPrefix) {
+            const group = el('div', { className: 'cb-field-group' });
+
+            let labelText = 'Project';
+            if (idPrefix === 'cb-source') labelText = 'Source Project';
+            else if (idPrefix === 'cb-target') labelText = 'Target Project';
+
+            const label = el('label', { htmlFor: idPrefix + '-project', textContent: labelText });
+            group.appendChild(label);
+
+            const select = el('select', { id: idPrefix + '-project', 'data-role': 'project-select', 'data-prefix': idPrefix, disabled: 'disabled' });
+            select.appendChild(el('option', { value: '', textContent: '-- Select Server First --' }));
+            group.appendChild(select);
+
+            // Full URL display
+            const urlDiv = el('div', { className: 'cb-full-url', id: idPrefix + '-url' });
+            group.appendChild(urlDiv);
+
+            return group;
+        }
+
+        /* ----------------------------------------------------------
+           Populate project dropdown when server changes
+           ---------------------------------------------------------- */
+        function populateProjects(prefix) {
+            const serverSelect = document.getElementById(prefix + '-server');
+            const projectSelect = document.getElementById(prefix + '-project');
+            const urlDiv = document.getElementById(prefix + '-url');
+            if (!serverSelect || !projectSelect) return;
+
+            const serverId = serverSelect.value;
+            projectSelect.textContent = '';
+            if (urlDiv) urlDiv.textContent = '';
+
+            if (!serverId) {
+                projectSelect.appendChild(el('option', { value: '', textContent: '-- Select Server First --' }));
+                projectSelect.disabled = true;
+                return;
+            }
+
+            const projects = Store.getProjects().filter(p => p.serverId === serverId);
+            projectSelect.appendChild(el('option', { value: '', textContent: '-- Select Project --' }));
+            for (const p of projects) {
+                projectSelect.appendChild(el('option', { value: p.id, textContent: p.name + ' (' + p.path + ')' }));
+            }
+            projectSelect.disabled = false;
+        }
+
+        /* ----------------------------------------------------------
+           Update the full URL display below project dropdown
+           ---------------------------------------------------------- */
+        function updateUrlDisplay(prefix) {
+            const urlDiv = document.getElementById(prefix + '-url');
+            if (!urlDiv) return;
+
+            const serverSelect = document.getElementById(prefix + '-server');
+            const projectSelect = document.getElementById(prefix + '-project');
+            if (!serverSelect || !projectSelect) return;
+
+            const serverId = serverSelect.value;
+            const projectId = projectSelect.value;
+
+            if (!serverId || !projectId) {
+                urlDiv.textContent = '';
+                return;
+            }
+
+            const servers = Store.getServers();
+            const projects = Store.getProjects();
+            const server = servers.find(s => s.id === serverId);
+            const project = projects.find(p => p.id === projectId);
+
+            if (!server || !project) {
+                urlDiv.textContent = '';
+                return;
+            }
+
+            if (server.type === 'server') {
+                urlDiv.textContent = server.url + '/' + project.path;
+            } else {
+                urlDiv.textContent = project.path;
+            }
+        }
+
+        /* ----------------------------------------------------------
+           Build a server+project selector section
+           ---------------------------------------------------------- */
+        function buildServerProjectSection(idPrefix, title) {
+            const section = el('div', { className: 'cb-section' });
+            section.appendChild(el('div', { className: 'cb-section-header', textContent: title }));
+            section.appendChild(buildServerDropdown(idPrefix));
+            section.appendChild(buildProjectDropdown(idPrefix));
+            return section;
+        }
+
+        /* ----------------------------------------------------------
+           Build a text input section (for local paths)
+           ---------------------------------------------------------- */
+        function buildTextPathSection(idPrefix, title, labelText, placeholder) {
+            const section = el('div', { className: 'cb-section' });
+            section.appendChild(el('div', { className: 'cb-section-header', textContent: title }));
+
+            const group = el('div', { className: 'cb-field-group' });
+            group.appendChild(el('label', { htmlFor: idPrefix + '-path', textContent: labelText }));
+            group.appendChild(el('input', { type: 'text', id: idPrefix + '-path', placeholder: placeholder || '' }));
+            section.appendChild(group);
+
+            return section;
+        }
+
+        /* ----------------------------------------------------------
+           Build parameter inputs from command params array
+           ---------------------------------------------------------- */
+        function buildParamsSection(params) {
+            if (!params || params.length === 0) return null;
+
+            const section = el('div', { className: 'cb-section' });
+            section.appendChild(el('div', { className: 'cb-section-header', textContent: 'Parameters' }));
+
+            const grid = el('div', { className: 'cb-params-grid' });
+
+            for (const param of params) {
+                if (param.type === 'flag') {
+                    const group = el('div', { className: 'cb-field-group' });
+                    const cbGroup = el('div', { className: 'cb-checkbox-group' });
+                    const checkbox = el('input', {
+                        type: 'checkbox',
+                        id: 'cb-param-' + param.key,
+                        'data-param-key': param.key,
+                        'data-param-type': 'flag'
+                    });
+                    const lbl = el('label', { htmlFor: 'cb-param-' + param.key, textContent: param.label });
+                    cbGroup.appendChild(checkbox);
+                    cbGroup.appendChild(lbl);
+                    group.appendChild(cbGroup);
+                    grid.appendChild(group);
+
+                } else if (param.type === 'text') {
+                    const group = el('div', {
+                        className: 'cb-field-group' + (param.required ? ' cb-full-width' : '')
+                    });
+                    const lbl = el('label', { htmlFor: 'cb-param-' + param.key });
+                    lbl.appendChild(document.createTextNode(param.label));
+                    if (param.required) {
+                        lbl.appendChild(el('span', { className: 'cb-required', textContent: ' *' }));
+                    }
+                    group.appendChild(lbl);
+
+                    const input = el('input', {
+                        type: 'text',
+                        id: 'cb-param-' + param.key,
+                        'data-param-key': param.key,
+                        'data-param-type': 'text',
+                        placeholder: param.label
+                    });
+                    if (param.required) {
+                        input.setAttribute('data-required', 'true');
+                    }
+                    group.appendChild(input);
+                    grid.appendChild(group);
+
+                } else if (param.type === 'select') {
+                    const group = el('div', { className: 'cb-field-group' });
+                    group.appendChild(el('label', {
+                        htmlFor: 'cb-param-' + param.key,
+                        textContent: param.label
+                    }));
+
+                    const select = el('select', {
+                        id: 'cb-param-' + param.key,
+                        'data-param-key': param.key,
+                        'data-param-type': 'select',
+                        'data-default-value': param.defaultValue || ''
+                    });
+                    for (const opt of (param.options || [])) {
+                        const option = el('option', { value: opt, textContent: opt });
+                        if (opt === param.defaultValue) option.selected = true;
+                        select.appendChild(option);
+                    }
+                    group.appendChild(select);
+                    grid.appendChild(group);
+                }
+            }
+
+            section.appendChild(grid);
+            return section;
+        }
+
+        /* ----------------------------------------------------------
+           Build command preview section
+           ---------------------------------------------------------- */
+        function buildPreviewSection() {
+            const section = el('div', { className: 'cb-preview-section' });
+
+            const header = el('div', { className: 'cb-preview-header' });
+            header.appendChild(el('span', { className: 'cb-preview-title', textContent: 'Command Preview' }));
+
+            const addBtn = el('button', { className: 'cb-btn-add-script', textContent: 'Add to Script' });
+            addBtn.addEventListener('click', addToScript);
+            header.appendChild(addBtn);
+            section.appendChild(header);
+
+            const block = el('div', { className: 'cb-preview-block' });
+            block.appendChild(el('pre', { id: 'cb-preview-output' }));
+            section.appendChild(block);
+
+            return section;
+        }
+
+        /* ----------------------------------------------------------
+           Resolve server+project from dropdown selections
+           ---------------------------------------------------------- */
+        function resolveServerProject(prefix) {
+            const serverSelect = document.getElementById(prefix + '-server');
+            const projectSelect = document.getElementById(prefix + '-project');
+            if (!serverSelect || !projectSelect) return null;
+
+            const serverId = serverSelect.value;
+            const projectId = projectSelect.value;
+            if (!serverId || !projectId) return null;
+
+            const servers = Store.getServers();
+            const projects = Store.getProjects();
+            const server = servers.find(s => s.id === serverId);
+            const project = projects.find(p => p.id === projectId);
+
+            if (!server || !project) return null;
+            return { server, project };
+        }
+
+        /* ----------------------------------------------------------
+           Quote a value if it contains spaces
+           ---------------------------------------------------------- */
+        function quoteVal(val, forceQuote) {
+            if (!val) return '';
+            if (forceQuote || val.indexOf(' ') !== -1) {
+                return '"' + val.replace(/"/g, '\\"') + '"';
+            }
+            return val;
+        }
+
+        /* ----------------------------------------------------------
+           Build path string: url/path for server, just path for local
+           ---------------------------------------------------------- */
+        function buildPath(server, project) {
+            if (server.type === 'server') {
+                return server.url + '/' + project.path;
+            }
+            return project.path;
+        }
+
+        /* ----------------------------------------------------------
+           generateCommand - reads form state, returns parts + missing info
+           ---------------------------------------------------------- */
+        function generateCommand() {
+            if (!currentCommand) return { parts: [], missingRequired: [] };
+
+            const cmd = currentCommand;
+            const parts = [cmd.name];
+            const missingRequired = [];
+            const st = cmd.sourceTarget;
+
+            if (st === 'both') {
+                // Source server+project
+                const src = resolveServerProject('cb-source');
+                if (src) {
+                    parts.push('/Source=' + quoteVal(buildPath(src.server, src.project), true));
+                    if (src.server.type === 'server' && src.server.authType === 'credentials' && src.server.username) {
+                        parts.push('/SourceU=' + quoteVal(src.server.username));
+                        parts.push('/SourceP=' + quoteVal(src.server.password));
+                    }
+                    if (src.server.type === 'server' && src.server.tenant) {
+                        parts.push('/SourceTenant=' + quoteVal(src.server.tenant));
+                    }
+                } else {
+                    missingRequired.push('<source>');
+                    parts.push('/Source=<source>');
+                }
+
+                // Target server+project
+                const tgt = resolveServerProject('cb-target');
+                if (tgt) {
+                    parts.push('/Target=' + quoteVal(buildPath(tgt.server, tgt.project), true));
+                    if (tgt.server.type === 'server' && tgt.server.authType === 'credentials' && tgt.server.username) {
+                        parts.push('/TargetU=' + quoteVal(tgt.server.username));
+                        parts.push('/TargetP=' + quoteVal(tgt.server.password));
+                    }
+                    if (tgt.server.type === 'server' && tgt.server.tenant) {
+                        parts.push('/TargetTenant=' + quoteVal(tgt.server.tenant));
+                    }
+                } else {
+                    missingRequired.push('<target>');
+                    parts.push('/Target=<target>');
+                }
+
+            } else if (st === 'project') {
+                const proj = resolveServerProject('cb-project');
+                if (proj) {
+                    parts.push('/Project=' + quoteVal(buildPath(proj.server, proj.project), true));
+                    if (proj.server.type === 'server' && proj.server.authType === 'credentials' && proj.server.username) {
+                        parts.push('/U=' + quoteVal(proj.server.username));
+                        parts.push('/P=' + quoteVal(proj.server.password));
+                    }
+                    if (proj.server.type === 'server' && proj.server.tenant) {
+                        parts.push('/Tenant=' + quoteVal(proj.server.tenant));
+                    }
+                } else {
+                    missingRequired.push('<project>');
+                    parts.push('/Project=<project>');
+                }
+
+            } else if (st === 'download') {
+                // Source = server
+                const src = resolveServerProject('cb-source');
+                if (src) {
+                    parts.push('/Source=' + quoteVal(buildPath(src.server, src.project), true));
+                    if (src.server.type === 'server' && src.server.authType === 'credentials' && src.server.username) {
+                        parts.push('/U=' + quoteVal(src.server.username));
+                        parts.push('/P=' + quoteVal(src.server.password));
+                    }
+                    if (src.server.type === 'server' && src.server.tenant) {
+                        parts.push('/Tenant=' + quoteVal(src.server.tenant));
+                    }
+                } else {
+                    missingRequired.push('<source>');
+                    parts.push('/Source=<source>');
+                }
+
+                // Target = local path (always quote paths)
+                const targetPathEl = document.getElementById('cb-target-path');
+                const targetPath = targetPathEl ? targetPathEl.value.trim() : '';
+                if (targetPath) {
+                    parts.push('/Target=' + quoteVal(targetPath, true));
+                } else {
+                    missingRequired.push('<target-path>');
+                    parts.push('/Target=<target-path>');
+                }
+
+            } else if (st === 'upload') {
+                // Source = local path (always quote paths)
+                const sourcePathEl = document.getElementById('cb-source-path');
+                const sourcePath = sourcePathEl ? sourcePathEl.value.trim() : '';
+                if (sourcePath) {
+                    parts.push('/Source=' + quoteVal(sourcePath, true));
+                } else {
+                    missingRequired.push('<source-path>');
+                    parts.push('/Source=<source-path>');
+                }
+
+                // Target = server
+                const tgt = resolveServerProject('cb-target');
+                if (tgt) {
+                    parts.push('/Target=' + quoteVal(buildPath(tgt.server, tgt.project), true));
+                    if (tgt.server.type === 'server' && tgt.server.authType === 'credentials' && tgt.server.username) {
+                        parts.push('/U=' + quoteVal(tgt.server.username));
+                        parts.push('/P=' + quoteVal(tgt.server.password));
+                    }
+                    if (tgt.server.type === 'server' && tgt.server.tenant) {
+                        parts.push('/Tenant=' + quoteVal(tgt.server.tenant));
+                    }
+                } else {
+                    missingRequired.push('<target>');
+                    parts.push('/Target=<target>');
+                }
+            }
+
+            // Add command parameters from form
+            const paramEls = document.querySelectorAll('[data-param-key]');
+            for (const pEl of paramEls) {
+                const key = pEl.getAttribute('data-param-key');
+                const type = pEl.getAttribute('data-param-type');
+
+                if (type === 'flag') {
+                    if (pEl.checked) {
+                        parts.push('/' + key);
+                    }
+                } else if (type === 'text') {
+                    const val = pEl.value.trim();
+                    const isRequired = pEl.getAttribute('data-required') === 'true';
+                    if (val) {
+                        parts.push('/' + key + '=' + quoteVal(val));
+                    } else if (isRequired) {
+                        missingRequired.push('<' + key + '>');
+                        parts.push('/' + key + '=<' + key + '>');
+                    }
+                } else if (type === 'select') {
+                    const val = pEl.value;
+                    if (val) {
+                        parts.push('/' + key + '=' + val);
+                    }
+                }
+            }
+
+            return { parts, missingRequired };
+        }
+
+        /* ----------------------------------------------------------
+           Update the live preview display
+           ---------------------------------------------------------- */
+        function updatePreview() {
+            const preEl = document.getElementById('cb-preview-output');
+            if (!preEl) return;
+
+            if (!currentCommand) {
+                preEl.textContent = '';
+                return;
+            }
+
+            const { parts, missingRequired } = generateCommand();
+            const commandStr = parts.join(' ');
+
+            // Build output with red-highlighted placeholders
+            preEl.textContent = '';
+
+            if (missingRequired.length === 0) {
+                preEl.textContent = commandStr;
+            } else {
+                const placeholderPattern = /<[a-zA-Z0-9_-]+>/g;
+                let lastIndex = 0;
+                let match;
+                while ((match = placeholderPattern.exec(commandStr)) !== null) {
+                    if (match.index > lastIndex) {
+                        preEl.appendChild(document.createTextNode(commandStr.substring(lastIndex, match.index)));
+                    }
+                    const span = document.createElement('span');
+                    span.className = 'cb-placeholder';
+                    span.textContent = match[0];
+                    preEl.appendChild(span);
+                    lastIndex = match.index + match[0].length;
+                }
+                if (lastIndex < commandStr.length) {
+                    preEl.appendChild(document.createTextNode(commandStr.substring(lastIndex)));
+                }
+            }
+
+            // Visual feedback on required text inputs
+            const requiredInputs = document.querySelectorAll('[data-required="true"]');
+            for (const input of requiredInputs) {
+                if (!input.value.trim()) {
+                    input.classList.add('cb-invalid');
+                } else {
+                    input.classList.remove('cb-invalid');
+                }
+            }
+        }
+
+        /* ----------------------------------------------------------
+           Validate a server+project dropdown pair, marking invalid
+           ---------------------------------------------------------- */
+        function validateServerProject(prefix) {
+            let valid = true;
+            const serverSel = document.getElementById(prefix + '-server');
+            const projectSel = document.getElementById(prefix + '-project');
+
+            if (serverSel) {
+                clearValidation(serverSel);
+                if (!serverSel.value) {
+                    markInvalid(serverSel, 'Please select a server');
+                    valid = false;
+                }
+            }
+            if (projectSel) {
+                clearValidation(projectSel);
+                if (!projectSel.value) {
+                    markInvalid(projectSel, serverSel && serverSel.value ? 'Please select a project' : 'Select a server first');
+                    valid = false;
+                }
+            }
+            return valid;
+        }
+
+        /**
+         * Validate a text path input, marking invalid if empty
+         */
+        function validatePathInput(id, label) {
+            const input = document.getElementById(id);
+            if (!input) return false;
+            clearValidation(input);
+            if (!input.value.trim()) {
+                markInvalid(input, 'Please enter ' + label);
+                return false;
+            }
+            return true;
+        }
+
+        /**
+         * Mark a form element as invalid with a message
+         */
+        function markInvalid(inputEl, message) {
+            inputEl.classList.add('cb-invalid');
+            // Add validation message below the input
+            const existingMsg = inputEl.parentElement.querySelector('.cb-validation-msg');
+            if (!existingMsg) {
+                const msg = el('div', { className: 'cb-validation-msg', textContent: message });
+                inputEl.parentElement.appendChild(msg);
+            }
+            // Clear on next change/input
+            const handler = () => {
+                clearValidation(inputEl);
+                inputEl.removeEventListener('change', handler);
+                inputEl.removeEventListener('input', handler);
+            };
+            inputEl.addEventListener('change', handler);
+            inputEl.addEventListener('input', handler);
+        }
+
+        /**
+         * Clear validation styling from an element
+         */
+        function clearValidation(inputEl) {
+            inputEl.classList.remove('cb-invalid');
+            const msg = inputEl.parentElement.querySelector('.cb-validation-msg');
+            if (msg) msg.remove();
+        }
+
+        /* ----------------------------------------------------------
+           Add command to the script
+           ---------------------------------------------------------- */
+        function addToScript() {
+            if (!currentCommand) return;
+
+            const { parts, missingRequired } = generateCommand();
+            const st = currentCommand.sourceTarget;
+            let valid = true;
+
+            // Validate source/target selections with visual feedback
+            if (st === 'both') {
+                if (!validateServerProject('cb-source')) valid = false;
+                if (!validateServerProject('cb-target')) valid = false;
+            } else if (st === 'project') {
+                if (!validateServerProject('cb-project')) valid = false;
+            } else if (st === 'download') {
+                if (!validateServerProject('cb-source')) valid = false;
+                if (!validatePathInput('cb-target-path', 'a local target path')) valid = false;
+            } else if (st === 'upload') {
+                if (!validatePathInput('cb-source-path', 'a local source path')) valid = false;
+                if (!validateServerProject('cb-target')) valid = false;
+            }
+
+            // Validate required text params
+            const requiredParams = document.querySelectorAll('[data-required="true"]');
+            for (const input of requiredParams) {
+                clearValidation(input);
+                if (!input.value.trim()) {
+                    const labelEl = input.closest('.cb-field-group').querySelector('label');
+                    const fieldName = labelEl ? labelEl.textContent.replace(' *', '').trim() : 'this field';
+                    markInvalid(input, 'Required: ' + fieldName);
+                    valid = false;
+                }
+            }
+
+            if (!valid) {
+                // Scroll to first invalid field
+                const firstInvalid = document.querySelector('.cb-invalid');
+                if (firstInvalid) {
+                    firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    firstInvalid.focus();
+                }
+                return;
+            }
+
+            // Build clean command string
+            const commandStr = parts.join(' ');
+
+            // Add to script via ScriptOutput
+            ScriptOutput.addCommand(commandStr);
+
+            // Show confirmation toast
+            showToast('Command added to script');
+        }
+
+        /* ----------------------------------------------------------
+           Refresh the bottom panel - delegates to ScriptOutput
+           ---------------------------------------------------------- */
+        function refreshBottomPanel() {
+            ScriptOutput.render();
+        }
+
+        /* ----------------------------------------------------------
+           Show a brief toast notification
+           ---------------------------------------------------------- */
+        function showToast(message) {
+            const existing = document.querySelector('.cb-toast');
+            if (existing) existing.remove();
+
+            const toast = el('div', { className: 'cb-toast', textContent: message });
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                if (toast.parentNode) toast.remove();
+            }, 2000);
+        }
+
+        /* ----------------------------------------------------------
+           Apply sticky defaults to a server+project prefix
+           ---------------------------------------------------------- */
+        function applyDefaultToPrefix(prefix, serverId, projectId) {
+            const serverSel = document.getElementById(prefix + '-server');
+            if (!serverSel || !serverId) return;
+
+            serverSel.value = serverId;
+            populateProjects(prefix);
+
+            if (projectId) {
+                const projectSel = document.getElementById(prefix + '-project');
+                if (projectSel) projectSel.value = projectId;
+            }
+            updateUrlDisplay(prefix);
+        }
+
+        /* ----------------------------------------------------------
+           Pre-fill form dropdowns from Store defaults
+           ---------------------------------------------------------- */
+        function applyDefaults(st) {
+            const d = Store.getDefaults();
+            if (st === 'both') {
+                applyDefaultToPrefix('cb-source', d.sourceServerId, d.sourceProjectId);
+                applyDefaultToPrefix('cb-target', d.targetServerId, d.targetProjectId);
+            } else if (st === 'project') {
+                applyDefaultToPrefix('cb-project', d.sourceServerId, d.sourceProjectId);
+            } else if (st === 'download') {
+                applyDefaultToPrefix('cb-source', d.sourceServerId, d.sourceProjectId);
+            } else if (st === 'upload') {
+                applyDefaultToPrefix('cb-target', d.targetServerId, d.targetProjectId);
+            }
+        }
+
+        /* ----------------------------------------------------------
+           Save current form selections back to Store as defaults
+           ---------------------------------------------------------- */
+        function saveCurrentAsDefaults(st) {
+            const d = Store.getDefaults();
+
+            function readPrefix(prefix) {
+                const srv = document.getElementById(prefix + '-server');
+                const prj = document.getElementById(prefix + '-project');
+                return {
+                    serverId:  srv ? srv.value : '',
+                    projectId: prj ? prj.value : ''
+                };
+            }
+
+            if (st === 'both') {
+                const src = readPrefix('cb-source');
+                const tgt = readPrefix('cb-target');
+                d.sourceServerId  = src.serverId;
+                d.sourceProjectId = src.projectId;
+                d.targetServerId  = tgt.serverId;
+                d.targetProjectId = tgt.projectId;
+            } else if (st === 'project') {
+                const p = readPrefix('cb-project');
+                d.sourceServerId  = p.serverId;
+                d.sourceProjectId = p.projectId;
+            } else if (st === 'download') {
+                const src = readPrefix('cb-source');
+                d.sourceServerId  = src.serverId;
+                d.sourceProjectId = src.projectId;
+            } else if (st === 'upload') {
+                const tgt = readPrefix('cb-target');
+                d.targetServerId  = tgt.serverId;
+                d.targetProjectId = tgt.projectId;
+            }
+
+            Store.saveDefaults(d);
+            if (typeof DefaultsBar !== 'undefined') DefaultsBar.refresh();
+        }
+
+        /* ----------------------------------------------------------
+           renderForm - main entry point, called by CommandPicker
+           ---------------------------------------------------------- */
+        function renderForm(commandDef) {
+            currentCommand = commandDef;
+            const area = document.getElementById('command-form-area');
+            area.textContent = '';
+
+            const servers = Store.getServers();
+
+            // Check for download/upload where one side is local path (partial server need)
+            const needsServer = (commandDef.sourceTarget === 'both') ||
+                                (commandDef.sourceTarget === 'project') ||
+                                (commandDef.sourceTarget === 'download') ||
+                                (commandDef.sourceTarget === 'upload');
+
+            if (needsServer && servers.length === 0) {
+                area.appendChild(el('div', {
+                    className: 'cb-no-servers-msg',
+                    textContent: 'Add servers in the Environment Manager first.'
+                }));
+            }
+
+            const form = el('div', { className: 'cb-form' });
+            const st = commandDef.sourceTarget;
+
+            // Build source/target sections
+            if (st === 'both') {
+                form.appendChild(buildServerProjectSection('cb-source', 'Source'));
+                form.appendChild(buildServerProjectSection('cb-target', 'Target'));
+            } else if (st === 'project') {
+                form.appendChild(buildServerProjectSection('cb-project', 'Project'));
+            } else if (st === 'download') {
+                form.appendChild(buildServerProjectSection('cb-source', 'Source (Server)'));
+                form.appendChild(buildTextPathSection('cb-target', 'Target (Local)', 'Local target path', 'D:\\Projects'));
+            } else if (st === 'upload') {
+                form.appendChild(buildTextPathSection('cb-source', 'Source (Local)', 'Local source path', 'D:\\Projects\\FCProject'));
+                form.appendChild(buildServerProjectSection('cb-target', 'Target (Server)'));
+            }
+
+            // Build parameters section
+            const paramsSection = buildParamsSection(commandDef.params);
+            if (paramsSection) {
+                form.appendChild(paramsSection);
+            }
+
+            area.appendChild(form);
+
+            // Pre-fill from sticky defaults
+            applyDefaults(st);
+
+            // Build preview section
+            area.appendChild(buildPreviewSection());
+
+            // Remove old event listeners to prevent accumulation
+            if (_inputHandler) area.removeEventListener('input', _inputHandler);
+            if (_changeHandler) area.removeEventListener('change', _changeHandler);
+
+            // Define new handlers
+            _inputHandler = () => updatePreview();
+            _changeHandler = (e) => {
+                const target = e.target;
+
+                // Cascading: server dropdown changed -> repopulate projects
+                if (target.getAttribute('data-role') === 'server-select') {
+                    const prefix = target.getAttribute('data-prefix');
+                    populateProjects(prefix);
+                    updateUrlDisplay(prefix);
+                }
+
+                // Project dropdown changed -> update URL display
+                if (target.getAttribute('data-role') === 'project-select') {
+                    const prefix = target.getAttribute('data-prefix');
+                    updateUrlDisplay(prefix);
+                }
+
+                // Auto-save selection as new defaults
+                if (target.getAttribute('data-role') === 'server-select' ||
+                    target.getAttribute('data-role') === 'project-select') {
+                    saveCurrentAsDefaults(st);
+                }
+
+                updatePreview();
+            };
+
+            area.addEventListener('input', _inputHandler);
+            area.addEventListener('change', _changeHandler);
+
+            // Initial preview render
+            updatePreview();
+        }
+
+        /* ----------------------------------------------------------
+           clearForm - clear the command form area
+           ---------------------------------------------------------- */
+        function clearForm() {
+            currentCommand = null;
+            const area = document.getElementById('command-form-area');
+            if (_inputHandler) { area.removeEventListener('input', _inputHandler); _inputHandler = null; }
+            if (_changeHandler) { area.removeEventListener('change', _changeHandler); _changeHandler = null; }
+            area.textContent = '';
+        }
+
+        /* ----------------------------------------------------------
+           Public API
+           ---------------------------------------------------------- */
+        return {
+            renderForm,
+            clearForm,
+            generateCommand() {
+                const result = generateCommand();
+                return result ? result.parts.join(' ') : '';
+            },
+            refreshBottomPanel
+        };
+    })();
+
+    /* =============================================================
+       DefaultsBar - Sticky default source/target selectors
+       ============================================================= */
+    const DefaultsBar = (() => {
+
+        function el(tag, attrs) {
+            const node = document.createElement(tag);
+            if (attrs) {
+                for (const [k, v] of Object.entries(attrs)) {
+                    if (k === 'className') node.className = v;
+                    else if (k === 'textContent') node.textContent = v;
+                    else node.setAttribute(k, v);
+                }
+            }
+            return node;
+        }
+
+        /* ----------------------------------------------------------
+           Build a server <select> for the defaults bar
+           ---------------------------------------------------------- */
+        function buildServerSelect(id) {
+            const select = el('select', { id: id });
+            select.appendChild(el('option', { value: '', textContent: '-- None --' }));
+            const servers = Store.getServers();
+            for (const s of servers) {
+                const display = s.name + (s.type === 'server' ? ' (' + s.url + ')' : ' (Local)');
+                select.appendChild(el('option', { value: s.id, textContent: display }));
+            }
+            return select;
+        }
+
+        /* ----------------------------------------------------------
+           Build a project <select> for a given server ID
+           ---------------------------------------------------------- */
+        function buildProjectSelect(id, serverId) {
+            const select = el('select', { id: id });
+            if (!serverId) {
+                select.appendChild(el('option', { value: '', textContent: '-- Select Server --' }));
+                select.disabled = true;
+            } else {
+                select.appendChild(el('option', { value: '', textContent: '-- None --' }));
+                const projects = Store.getProjects().filter(p => p.serverId === serverId);
+                for (const p of projects) {
+                    select.appendChild(el('option', { value: p.id, textContent: p.name + ' (' + p.path + ')' }));
+                }
+            }
+            return select;
+        }
+
+        /* ----------------------------------------------------------
+           Populate projects dropdown when server changes
+           ---------------------------------------------------------- */
+        function repopulateProjects(serverSelectId, projectSelectId) {
+            const serverSelect = document.getElementById(serverSelectId);
+            const projectSelect = document.getElementById(projectSelectId);
+            if (!serverSelect || !projectSelect) return;
+
+            const serverId = serverSelect.value;
+            const parent = projectSelect.parentNode;
+            const newSelect = buildProjectSelect(projectSelectId, serverId);
+            parent.replaceChild(newSelect, projectSelect);
+        }
+
+        /* ----------------------------------------------------------
+           Save current bar state to Store
+           ---------------------------------------------------------- */
+        function saveFromBar() {
+            const srcSrv = document.getElementById('def-source-server');
+            const srcPrj = document.getElementById('def-source-project');
+            const tgtSrv = document.getElementById('def-target-server');
+            const tgtPrj = document.getElementById('def-target-project');
+
+            Store.saveDefaults({
+                sourceServerId:  srcSrv ? srcSrv.value : '',
+                sourceProjectId: srcPrj ? srcPrj.value : '',
+                targetServerId:  tgtSrv ? tgtSrv.value : '',
+                targetProjectId: tgtPrj ? tgtPrj.value : ''
+            });
+        }
+
+        /* ----------------------------------------------------------
+           Render the defaults bar into #defaults-bar
+           ---------------------------------------------------------- */
+        function render() {
+            const container = document.getElementById('defaults-bar');
+            if (!container) return;
+            container.textContent = '';
+
+            const defaults = Store.getDefaults();
+
+            const bar = el('div', { className: 'defaults-bar' });
+
+            // Header (click to collapse/expand)
+            const header = el('div', { className: 'defaults-bar-header' });
+            const title = el('span', { className: 'defaults-bar-title' });
+            const gearIcon = document.createTextNode('\u2699 ');
+            title.appendChild(gearIcon);
+            title.appendChild(document.createTextNode('Default Source / Target'));
+            header.appendChild(title);
+            const toggle = el('span', { className: 'defaults-bar-toggle', textContent: '\u25BC' });
+            header.appendChild(toggle);
+            header.addEventListener('click', () => {
+                bar.classList.toggle('collapsed');
+                localStorage.setItem('fc_defaults_collapsed', bar.classList.contains('collapsed'));
+            });
+            bar.appendChild(header);
+
+            // Restore collapsed state
+            if (localStorage.getItem('fc_defaults_collapsed') === 'true') {
+                bar.classList.add('collapsed');
+            }
+
+            // Body
+            const body = el('div', { className: 'defaults-bar-body' });
+
+            // Source group
+            const srcGroup = el('div', { className: 'defaults-bar-group' });
+            srcGroup.appendChild(el('div', { className: 'defaults-bar-group-label', textContent: 'Default Source' }));
+            const srcSelects = el('div', { className: 'defaults-bar-selects' });
+            const srcServerSel = buildServerSelect('def-source-server');
+            srcServerSel.value = defaults.sourceServerId || '';
+            srcSelects.appendChild(srcServerSel);
+            const srcProjectSel = buildProjectSelect('def-source-project', defaults.sourceServerId);
+            srcProjectSel.value = defaults.sourceProjectId || '';
+            srcSelects.appendChild(srcProjectSel);
+            srcGroup.appendChild(srcSelects);
+            body.appendChild(srcGroup);
+
+            // Target group
+            const tgtGroup = el('div', { className: 'defaults-bar-group' });
+            tgtGroup.appendChild(el('div', { className: 'defaults-bar-group-label', textContent: 'Default Target' }));
+            const tgtSelects = el('div', { className: 'defaults-bar-selects' });
+            const tgtServerSel = buildServerSelect('def-target-server');
+            tgtServerSel.value = defaults.targetServerId || '';
+            tgtSelects.appendChild(tgtServerSel);
+            const tgtProjectSel = buildProjectSelect('def-target-project', defaults.targetServerId);
+            tgtProjectSel.value = defaults.targetProjectId || '';
+            tgtSelects.appendChild(tgtProjectSel);
+            tgtGroup.appendChild(tgtSelects);
+            body.appendChild(tgtGroup);
+
+            bar.appendChild(body);
+            container.appendChild(bar);
+
+            // Event delegation for the bar
+            body.addEventListener('change', (e) => {
+                const id = e.target.id;
+                if (id === 'def-source-server') {
+                    repopulateProjects('def-source-server', 'def-source-project');
+                } else if (id === 'def-target-server') {
+                    repopulateProjects('def-target-server', 'def-target-project');
+                }
+                saveFromBar();
+            });
+        }
+
+        /* ----------------------------------------------------------
+           Refresh the bar dropdowns to match current Store.getDefaults()
+           (called externally when command form changes defaults)
+           ---------------------------------------------------------- */
+        function refresh() {
+            render();
+        }
+
+        /* ----------------------------------------------------------
+           Public API
+           ---------------------------------------------------------- */
+        return {
+            render,
+            refresh
+        };
+    })();
+
+    /* === Initialize on load === */
+    EnvManager.render();
+    DefaultsBar.render();
+    CommandPicker.render();
+    ScriptOutput.render();
+</script>
+
+</body>
+</html>
